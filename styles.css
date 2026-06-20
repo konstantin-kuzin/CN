@@ -60,6 +60,8 @@ body {
   font-weight: 600;
   font-size: 15px;
   margin-right: auto;
+  color: inherit;
+  text-decoration: none;
 }
 
 .toolbar-nav {
@@ -78,6 +80,12 @@ body {
 .toolbar-nav a:hover {
   color: var(--text);
   background: var(--surface);
+}
+
+.toolbar-nav a.is-active {
+  color: var(--text);
+  background: var(--surface);
+  font-weight: 600;
 }
 
 .filters {
@@ -255,6 +263,94 @@ body {
   font-size: 13px;
 }
 
+.page-header {
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.page-header h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.page-header-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.page-bookings {
+  --max: 1280px;
+}
+
+.section-flush {
+  padding-top: 12px;
+}
+
+.cards-bookings {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cards-bookings .card {
+  padding: 8px 10px;
+}
+
+.cards-bookings .card-date {
+  margin-bottom: 4px;
+  padding: 1px 6px;
+  font-size: 10px;
+}
+
+.cards-bookings .card h3 {
+  margin-bottom: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.cards-bookings .card-details {
+  gap: 2px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.cards-bookings .card-details div {
+  grid-template-columns: minmax(0, 78px) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.card-details {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.card-details div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px;
+}
+
+.card-details dt {
+  margin: 0;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.card-details dd {
+  margin: 0;
+  color: var(--text);
+}
+
+.card-pending {
+  color: var(--muted);
+}
+
 /* Days */
 .days {
   display: grid;
@@ -333,6 +429,13 @@ body {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  text-decoration: none;
+}
+
+a.city-pill:hover {
+  color: #fff;
+  text-decoration: underline;
+  opacity: 0.92;
 }
 
 .shanghai { background: var(--shanghai); }
@@ -377,6 +480,19 @@ body {
   font-size: 11px;
 }
 
+.weather-widgets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.weather-widgets .weather-widget {
+  flex: 0 0 auto;
+  width: 220px;
+  max-width: none;
+}
+
 .weather-widget-body {
   display: block;
 }
@@ -410,19 +526,42 @@ body {
 
 .rain-hours-label {
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
 }
 
 .rain-hours-range {
   font-variant-numeric: tabular-nums;
 }
 
+.rain-hours-chart {
+  position: relative;
+  height: 28px;
+}
+
+.rain-hours-prob-line {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.rain-hours-prob-line polyline {
+  fill: none;
+  stroke: #ef4444;
+  stroke-width: 1.75;
+  vector-effect: non-scaling-stroke;
+}
+
 .rain-hours-bars {
+  position: relative;
+  z-index: 0;
   display: flex;
   align-items: flex-end;
   gap: 1px;
-  height: 28px;
+  height: 100%;
 }
 
 .rain-hour-wrap {
@@ -440,17 +579,41 @@ body {
 .rain-hour {
   width: 100%;
   height: var(--fill);
-  min-height: 2px;
+  min-height: 0;
   border-radius: 2px 2px 0 0;
   background: #dbeafe;
 }
 
-.rain-hour.medium {
-  background: #60a5fa;
+.rain-hour.mm-trace {
+  background: #dbeafe;
 }
 
-.rain-hour.heavy {
-  background: #2563eb;
+.rain-hour.mm-light {
+  background: #7dd3fc;
+}
+
+.rain-hour.mm-medium {
+  background: #3b82f6;
+}
+
+.rain-hour.mm-heavy {
+  background: #1e3a8a;
+}
+
+.rain-hours-times {
+  display: flex;
+  gap: 1px;
+  margin-top: 2px;
+}
+
+.rain-hour-time {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  font-size: 8px;
+  line-height: 1;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .weather-loading,
@@ -808,10 +971,16 @@ footer {
     flex: 1 1 100%;
   }
 
-  .weather-widget {
+  .weather-widget,
+  .weather-widgets .weather-widget {
     width: 100%;
     max-width: none;
     flex: 1 1 auto;
+  }
+
+  .weather-widgets {
+    flex: 1 1 100%;
+    width: 100%;
   }
 
   .plan-row {
@@ -826,6 +995,24 @@ footer {
 
   .toolbar-title {
     margin-right: 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  .cards-bookings {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .cards-bookings {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .cards-bookings {
+    grid-template-columns: 1fr;
   }
 }
 

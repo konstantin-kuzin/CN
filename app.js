@@ -47,6 +47,25 @@ const WEATHER_COM_LOCATIONS = {
   "31.2304,121.4737": "4bb49c3c2c97f9382266e4d40650e30ee931d0227e19947ffc456deab0db58d7",
 };
 
+const WEATHER_LOCATIONS = {
+  "31.2304,121.4737": "Shanghai",
+  "31.112,121.048": "Zhujiajiao",
+  "28.2328,117.9382": "Shangrao",
+  "28.1587,109.7585": "Fenghuang",
+  "29.3249,110.4343": "Wulingyuan",
+  "29.3585,110.4797": "Zhangjiajie",
+  "29.4316,106.9123": "Chongqing",
+  "29.4167,107.75": "Wulong",
+};
+
+function weatherLocation(widget) {
+  return (
+    widget.dataset.location ||
+    WEATHER_LOCATIONS[`${widget.dataset.lat},${widget.dataset.lon}`] ||
+    `${widget.dataset.lat}, ${widget.dataset.lon}`
+  );
+}
+
 function weatherComUrl(lat, lon) {
   const key = `${lat},${lon}`;
   const locationId = WEATHER_COM_LOCATIONS[key];
@@ -74,36 +93,63 @@ function extractHourlyRain(hourly, date) {
     .filter(Boolean);
 }
 
-function rainHourClass(prob) {
-  if (prob >= 60) return "heavy";
-  if (prob >= 30) return "medium";
-  return "light";
+function rainMmClass(mm) {
+  const value = mm ?? 0;
+  if (value > 5) return "mm-heavy";
+  if (value >= 2) return "mm-medium";
+  if (value >= 0.5) return "mm-light";
+  return "mm-trace";
 }
 
-function renderRainHours(hours) {
+function renderRainHours(hours, location) {
   if (!hours.length) return "";
+
+  const maxMm = Math.max(...hours.map(({ mm }) => mm ?? 0), 0.1);
 
   const bars = hours
     .map(({ hour, prob, mm }) => {
       const safeProb = prob ?? 0;
-      const fill = Math.max(4, Math.round(safeProb));
+      const safeMm = mm ?? 0;
+      const fill =
+        safeMm > 0 ? Math.max(4, Math.round((safeMm / maxMm) * 100)) : 0;
       const label = `${String(hour).padStart(2, "0")}:00 — ${safeProb}%${
-        mm > 0 ? `, ${mm} мм` : ""
+        safeMm > 0 ? `, ${safeMm} мм` : ""
       }`;
 
       return `<div class="rain-hour-wrap" title="${label}" aria-label="${label}">
-        <div class="rain-hour ${rainHourClass(safeProb)}" style="--fill:${fill}%"></div>
+        <div class="rain-hour ${rainMmClass(safeMm)}" style="--fill:${fill}%"></div>
       </div>`;
     })
     .join("");
 
+  const timeLabels = hours
+    .map(({ hour }) => {
+      const label = hour % 2 === 0 ? String(hour) : "";
+      return `<span class="rain-hour-time">${label}</span>`;
+    })
+    .join("");
+
+  const linePoints = hours
+    .map(({ prob }, index) => {
+      const x = ((index + 0.5) / hours.length) * 100;
+      const y = 100 - (prob ?? 0);
+      return `${x.toFixed(2)},${y.toFixed(2)}`;
+    })
+    .join(" ");
+
   return `
     <div class="rain-hours">
       <div class="rain-hours-head">
-        <span class="rain-hours-label">Осадки по часам</span>
+        <span class="rain-hours-label">${location}</span>
         <span class="rain-hours-range">7–22</span>
       </div>
-      <div class="rain-hours-bars">${bars}</div>
+      <div class="rain-hours-chart">
+        <svg class="rain-hours-prob-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="${linePoints}"></polyline>
+        </svg>
+        <div class="rain-hours-bars">${bars}</div>
+      </div>
+      <div class="rain-hours-times">${timeLabels}</div>
     </div>
   `;
 }
@@ -121,7 +167,9 @@ function renderWeather(widget, { hourlyRain }) {
   `;
   */
 
-  body.innerHTML = renderRainHours(hourlyRain) || `<span class="weather-error">Нет данных</span>`;
+  body.innerHTML =
+    renderRainHours(hourlyRain, weatherLocation(widget)) ||
+    `<span class="weather-error">Нет данных</span>`;
 }
 
 function renderWeatherError(widget, message) {

@@ -12,7 +12,7 @@ const AMAP_SKIP = new Set([
   "сухая погода:",
   "по вторникам открыто",
   "Lujiazui → East Nanjing Road",
-  "24 июня утром",
+  "23 июня утром",
   "27 июня",
   "обед в ТЦ у Century Avenue",
   "22 июня",
@@ -79,6 +79,11 @@ const AMAP_PLACES = {
   "IFC Mall": { query: "上海国金中心", city: "上海" },
   "Super Brand Mall": { query: "正大广场", city: "上海" },
   Lujiazui: { query: "陆家嘴", city: "上海" },
+  "Young·SPACE Hot Spring Hall": { query: "漾SPACE汤泉生活", city: "上海" },
+  "Shangcheng Road": { query: "商城路", city: "上海" },
+  "Jiangning Road": { query: "江宁路", city: "上海" },
+  Zhoujiazui: { query: "周家嘴路", city: "上海" },
+  "Moganshan Road": { query: "莫干山路", city: "上海" },
   "Jin Mao": { query: "金茂大厦", city: "上海" },
   SWFC: { query: "上海环球金融中心", city: "上海" },
   "Shanghai Tower": { query: "上海中心大厦", city: "上海" },
@@ -103,6 +108,16 @@ const AMAP_PLACES = {
   "Shiliupu Tourism Wharf": { query: "十六铺旅游码头", city: "上海" },
   "Huangpu River Cruise": { query: "黄浦江游览", city: "上海" },
   "Zhujiajiao Water Town": { query: "朱家角古镇", city: "上海" },
+  "Zhujiajiao Metro": { query: "朱家角站", city: "上海" },
+  "Kezhi Garden": { query: "课植园", city: "上海" },
+  "Fangsheng Bridge": { query: "放生桥", city: "上海" },
+  "North Street": { query: "北大街", city: "上海" },
+  "Yuanjin Zen Temple": { query: "圆津禅院", city: "上海" },
+  "Chenghuang Temple": { query: "朱家角城隍庙", city: "上海" },
+  "Qing Post Office": { query: "朱家角大清邮局", city: "上海" },
+  "Qing Dynasty Post Office": { query: "朱家角大清邮局", city: "上海" },
+  "Visitor Center": { query: "朱家角古镇旅客中心", city: "上海" },
+  "Hongqiao Railway Station": { query: "虹桥火车站", city: "上海" },
   "Wukang Mansion": { query: "武康大楼", city: "上海" },
   "Wukang Road": { query: "武康路", city: "上海" },
   "Yongkang Road": { query: "永康路", city: "上海" },
@@ -135,9 +150,12 @@ const AMAP_PLACES = {
   "Longhua Temple": { query: "龙华寺", city: "上海" },
   "Jing'an Temple": { query: "静安寺", city: "上海" },
   "Jade Buddha Temple": { query: "玉佛禅寺", city: "上海" },
+  "1000 Trees": { query: "天安千树", city: "上海" },
   "M50 Creative Park": { query: "M50创意园", city: "上海" },
   M50: { query: "M50创意园", city: "上海" },
-  "Zhongshu Bookstore": { query: "钟书阁", city: "上海" },
+  "Zhongshu Bookstore": { query: "钟书阁芮欧店", city: "上海" },
+  "Réel Mall": { query: "芮欧百货", city: "上海" },
+  "Suzhou Creek": { query: "苏州河", city: "上海" },
   Shangrao: { query: "上饶站", city: "上饶" },
   "Wangxian Valley": { query: "望仙谷", city: "上饶" },
   Fenghuang: { query: "凤凰古城", city: "湘西" },
@@ -159,6 +177,18 @@ const AMAP_PLACES = {
   CKG: { query: "重庆江北国际机场", city: "重庆" },
   XIY: { query: "西安咸阳国际机场", city: "西安" },
   SVO: { query: "谢列梅捷沃国际机场", city: "莫斯科" },
+  Shanghai: { query: "上海", city: "上海" },
+};
+
+const AMAP_CITY_PILLS = {
+  shanghai: { query: "上海", city: "上海" },
+  shangrao: { query: "上饶", city: "上饶" },
+  fenghuang: { query: "凤凰古城", city: "湘西" },
+  furong: { query: "芙蓉镇", city: "湘西" },
+  wulingyuan: { query: "武陵源", city: "张家界" },
+  zhangjiajie: { query: "张家界", city: "张家界" },
+  chongqing: { query: "重庆", city: "重庆" },
+  wulong: { query: "武隆", city: "重庆" },
 };
 
 function amapUrl(query, city) {
@@ -214,6 +244,28 @@ function collectMatches(text, names) {
   return filtered;
 }
 
+function linkCityPills() {
+  const plan = document.getElementById("plan");
+  if (!plan) return;
+
+  plan.querySelectorAll(".city-pill").forEach((pill) => {
+    if (pill.closest("a")) return;
+
+    const placeClass = [...pill.classList].find((c) => c !== "city-pill");
+    const place = placeClass ? AMAP_CITY_PILLS[placeClass] : null;
+    if (!place) return;
+
+    const link = document.createElement("a");
+    link.href = amapUrl(place.query, place.city);
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.title = `Amap: ${place.query}`;
+    link.className = pill.className;
+    link.textContent = pill.textContent.trim();
+    pill.replaceWith(link);
+  });
+}
+
 function linkPlanPlaces() {
   const plan = document.getElementById("plan");
   if (!plan) return;
@@ -226,7 +278,7 @@ function linkPlanPlaces() {
     acceptNode(node) {
       const parent = node.parentElement;
       if (!parent) return NodeFilter.FILTER_REJECT;
-      if (parent.closest("a, script, style, .plan-time")) {
+      if (parent.closest("a, script, style, .plan-time, .city-pill")) {
         return NodeFilter.FILTER_REJECT;
       }
       return NodeFilter.FILTER_ACCEPT;
@@ -264,5 +316,9 @@ function linkPlanPlaces() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", linkPlanPlaces);
+document.addEventListener("DOMContentLoaded", () => {
+  linkCityPills();
+  linkPlanPlaces();
+});
 window.linkPlanPlaces = linkPlanPlaces;
+window.linkCityPills = linkCityPills;
