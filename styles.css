@@ -1,0 +1,853 @@
+:root {
+  --bg: #f5f5f5;
+  --surface: #fff;
+  --border: #ddd;
+  --text: #222;
+  --muted: #666;
+  --accent: #2563eb;
+  --max: 1100px;
+
+  --shanghai: #3a6fa2;
+  --shangrao: #6d7d34;
+  --fenghuang: #a4422f;
+  --furong: #a4422f;
+  --wulingyuan: #1f7a77;
+  --zhangjiajie: #1f7a77;
+  --chongqing: #8146d6;
+  --wulong: #8146d6;
+  --departure: #555;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.page {
+  width: min(var(--max), calc(100% - 24px));
+  margin: 0 auto;
+  padding-bottom: 32px;
+}
+
+/* Toolbar */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  margin-bottom: 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.toolbar-title {
+  font-weight: 600;
+  font-size: 15px;
+  margin-right: auto;
+}
+
+.toolbar-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.toolbar-nav a {
+  padding: 4px 10px;
+  color: var(--muted);
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.toolbar-nav a:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.filter-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.filter-btn:hover {
+  border-color: #aaa;
+}
+
+.filter-btn.active {
+  background: var(--text);
+  border-color: var(--text);
+  color: #fff;
+}
+
+/* Header */
+.header {
+  padding: 20px;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.header h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.header-meta strong {
+  color: var(--text);
+}
+
+.header-route {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.stat {
+  padding: 10px 12px;
+  background: var(--bg);
+  border-radius: 4px;
+}
+
+.stat strong {
+  display: block;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.stat span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Sections */
+.section {
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.section-title {
+  margin: 0 0 12px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.section-copy {
+  margin: -8px 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Route */
+.route-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.route-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  font-size: 13px;
+}
+
+.route-stop::after {
+  content: "→";
+  margin-left: 2px;
+  color: var(--muted);
+}
+
+.route-stop:last-child::after {
+  content: "";
+}
+
+.route-stop-time {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+/* Cards grid */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.card-date {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: #e8eef5;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.card h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* Days */
+.days {
+  display: grid;
+  gap: 10px;
+}
+
+.day {
+  display: block;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+}
+
+.day-top {
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.day-top-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.day-top-row h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.day-aside {
+  display: none;
+}
+
+.day.hidden {
+  display: none;
+}
+
+.day-date {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.day-date strong {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.day-date span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.day-date .city-pill {
+  margin-top: 4px;
+}
+
+.city-pill {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.shanghai { background: var(--shanghai); }
+.shangrao { background: var(--shangrao); }
+.fenghuang, .furong { background: var(--fenghuang); }
+.wulingyuan, .zhangjiajie { background: var(--wulingyuan); }
+.chongqing, .wulong { background: var(--chongqing); }
+.departure { background: var(--departure); }
+
+.day-top .plan-route {
+  margin-bottom: 0;
+}
+
+.day-head {
+  display: none;
+}
+
+.day-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.meta-chip {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.weather-widget {
+  flex: 0 0 220px;
+  width: 220px;
+  max-width: 42%;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 11px;
+}
+
+.weather-widget-body {
+  display: block;
+}
+
+/* temperature informer — disabled, only precipitation chart is shown
+.weather-icon { font-size: 28px; line-height: 1; }
+.weather-temp { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.weather-desc { color: var(--muted); line-height: 1.35; }
+.weather-rain { color: var(--accent); font-weight: 600; font-size: 11px; }
+*/
+
+.rain-hours {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.rain-hours-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 3px;
+  font-size: 9px;
+  color: var(--muted);
+}
+
+.rain-hour-val,
+.rain-hours-axis {
+  display: none;
+}
+
+.rain-hours-label {
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.rain-hours-range {
+  font-variant-numeric: tabular-nums;
+}
+
+.rain-hours-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 28px;
+}
+
+.rain-hour-wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  min-width: 0;
+  cursor: default;
+}
+
+.rain-hour {
+  width: 100%;
+  height: var(--fill);
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: #dbeafe;
+}
+
+.rain-hour.medium {
+  background: #60a5fa;
+}
+
+.rain-hour.heavy {
+  background: #2563eb;
+}
+
+.weather-loading,
+.weather-error {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.weather-links {
+  display: none;
+}
+
+.weather-link {
+  font-size: 10px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.weather-link:hover {
+  text-decoration: underline;
+}
+
+.day-plan {
+  border-top: 1px solid var(--border);
+}
+
+.plan-row {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.plan-row:last-child {
+  border-bottom: 0;
+}
+
+.plan-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.plan-value p {
+  margin: 0;
+}
+
+.plan-value p + p {
+  margin-top: 6px;
+}
+
+.plan-time {
+  color: var(--accent);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-route {
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.plan-route strong {
+  color: var(--text);
+}
+
+.day-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.day-tools a {
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.day-tools a:hover {
+  text-decoration: underline;
+}
+
+.plan-list {
+  margin: 6px 0 0;
+  padding-left: 18px;
+}
+
+.plan-list li {
+  margin-bottom: 4px;
+}
+
+.amap-link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.amap-link:hover {
+  text-decoration: underline;
+}
+
+/* Route map */
+.day-route-map-wrap {
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.day-route-map-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.day-route-map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.day-route-amap,
+.day-route-maptiles,
+.day-route-fullscreen {
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.day-route-fullscreen {
+  border: none;
+  background: none;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.day-route-amap:hover,
+.day-route-maptiles:hover,
+.day-route-fullscreen:hover {
+  text-decoration: underline;
+}
+
+.day-route-map-wrap.is-fullscreen,
+.day-route-map-wrap:fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border-radius: 0;
+  background: var(--surface);
+}
+
+.day-route-map-wrap.is-fullscreen .day-route-map,
+.day-route-map-wrap:fullscreen .day-route-map {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+
+.day-route-map-wrap.is-fullscreen .route-stop-list,
+.day-route-map-wrap:fullscreen .route-stop-list {
+  max-height: var(--route-stop-list-max);
+  overflow: auto;
+}
+
+.day-route-map {
+  height: 360px;
+  background: #e8eef5;
+  position: relative;
+}
+
+.day-route-map.is-loading::before {
+  content: "Карта…";
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(232, 238, 245, 0.85);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.day-route-map.map-error::after {
+  content: "Для встроенной карты: MapTiler key в map-config.js или MapTiles API key (osMap). Иначе — китайский OSM fallback.";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 1001;
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #b45309;
+  font-size: 11px;
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+.route-legend-note {
+  opacity: 0.85;
+  font-style: italic;
+}
+
+.day-route-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.route-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.route-legend-swatch {
+  width: 18px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.route-marker {
+  background: transparent;
+  border: none;
+}
+
+.route-marker-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+
+.route-stop-list {
+  --route-stop-list-max: 180px;
+  list-style: none;
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  gap: 8px;
+  max-height: var(--route-stop-list-max);
+  overflow-y: auto;
+}
+
+.route-stop-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.route-list-num {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.route-stop-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.route-stop-zh {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+@media (max-width: 640px) {
+  .day-route-map {
+    height: 280px;
+  }
+}
+
+.plan-alt {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-left: 3px solid #6b8fbf;
+  border-radius: 0 4px 4px 0;
+  background: #eef4fb;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.plan-alt-title {
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--shanghai);
+}
+
+footer {
+  padding: 12px 0;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .day {
+    padding: 12px;
+  }
+
+  .day-top-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .day-top-row h3 {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .weather-widget {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+  }
+
+  .plan-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .toolbar-title {
+    margin-right: 0;
+  }
+}
+
+@media print {
+  .toolbar,
+  .filters,
+  .weather-links {
+    display: none;
+  }
+
+  .day.hidden {
+    display: block;
+  }
+
+  body {
+    background: #fff;
+  }
+
+  .section,
+  .header,
+  .day {
+    break-inside: avoid;
+    border-color: #ccc;
+  }
+}

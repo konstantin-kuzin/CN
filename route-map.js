@@ -1,0 +1,745 @@
+const OSRM_BASE = "https://router.project-osrm.org/route/v1";
+const ROUTE_MODE_PROFILE = {
+  walk: "foot",
+  bike: "cycling",
+};
+
+const ROUTE_MODE_COLORS = {
+  walk: "#2563eb",
+  bike: "#059669",
+};
+
+const OSMAP_TILE_URL = "https://osmap.{s}.tile.mapcdn.net/en/map/v1/{z}/{x}/{y}.png";
+const OSMAP_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> · ' +
+  '<a href="https://www.osmap.asia" target="_blank" rel="noopener">osMap</a> (English)';
+
+function getMaptilesKey() {
+  return (window.MAPTILES_RAPIDAPI_KEY || "").trim();
+}
+
+function getMaptilerApiKey() {
+  return (window.MAPTILER_API_KEY || "").trim();
+}
+
+function addOsmFallback(map) {
+  return L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
+    maxZoom: 19,
+  }).addTo(map);
+}
+
+function addMaptilerLayer(map) {
+  const apiKey = getMaptilerApiKey();
+  if (!apiKey) return null;
+
+  return L.tileLayer(
+    `https://api.maptiler.com/maps/openstreetmap/{z}/{x}/{y}.png?key=${encodeURIComponent(apiKey)}`,
+    {
+      tileSize: 512,
+      zoomOffset: -1,
+      minZoom: 1,
+      maxZoom: 20,
+      attribution:
+        '&copy; <a href="https://www.maptiler.com/copyright/" target="_blank" rel="noopener">MapTiler</a> ' +
+        '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+    }
+  ).addTo(map);
+}
+
+function addOsmapCdnLayer(map, el) {
+  const layer = L.tileLayer(OSMAP_TILE_URL, {
+    subdomains: "abc",
+    maxZoom: 19,
+    attribution: OSMAP_ATTRIBUTION,
+  });
+
+  let fallbackDone = false;
+
+  layer.on("tileerror", () => {
+    if (fallbackDone) return;
+    fallbackDone = true;
+    map.removeLayer(layer);
+    if (!addMaptilerLayer(map)) addOsmFallback(map);
+    el.classList.add("map-error");
+  });
+
+  layer.addTo(map);
+  return layer;
+}
+
+function addMaptilesLayer(map) {
+  const key = getMaptilesKey();
+  if (!key) return null;
+
+  return L.tileLayer(
+    `https://maptiles.p.rapidapi.com/en/map/v1/{z}/{x}/{y}.png?rapidapi-key=${encodeURIComponent(key)}`,
+    {
+      maxZoom: 19,
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> · ' +
+        '<a href="https://www.maptilesapi.com" target="_blank" rel="noopener">MapTiles API</a>',
+    }
+  ).addTo(map);
+}
+
+function addBasemapLayer(map, el) {
+  el.classList.remove("map-error");
+
+  if (getMaptilesKey()) {
+    return addMaptilesLayer(map);
+  }
+
+  if (getMaptilerApiKey()) {
+    return addMaptilerLayer(map);
+  }
+
+  const osmap = addOsmapCdnLayer(map, el);
+  el.classList.add("map-error");
+  return osmap;
+}
+
+function ensureMapPanes(map) {
+  if (!map.getPane("routeOverlay")) {
+    map.createPane("routeOverlay");
+    map.getPane("routeOverlay").style.zIndex = "450";
+  }
+  if (!map.getPane("routeMarkers")) {
+    map.createPane("routeMarkers");
+    map.getPane("routeMarkers").style.zIndex = "650";
+  }
+}
+
+const ROUTE_MAPS = {
+  "2026-06-22": {
+    title: "22 June — PVG → Motel → Nanjing Road → Old City → Bund",
+    center: [31.22, 121.485],
+    zoom: 13,
+    osmapRegion: "asia",
+    fitStopIds: [2, 3, 4, 5, 6, 7, 8, 9],
+    legendNote:
+      "Точки 1–9. Метро PVG→Motel (1→2) и Nanjing→Yuyuan (4→5) без линии. Пешком: 2→4, 5→9",
+    stops: [
+      {
+        id: 1,
+        name: "PVG Airport",
+        nameZh: "浦东国际机场",
+        lat: 31.1434,
+        lng: 121.8052,
+        color: "#d97706",
+        note: "10:35 · прилёт MU6020, паспортный контроль",
+      },
+      {
+        id: 2,
+        name: "Motel (Qipu Road)",
+        nameZh: "莫泰酒店外滩店",
+        lat: 31.2475,
+        lng: 121.4792,
+        color: "#64748b",
+        note: "11:30–12:30 · 四川北路71号, заселение, обед (метро на карте не показано)",
+      },
+      {
+        id: 3,
+        name: "Nanjing Road (west)",
+        nameZh: "南京路步行街西段",
+        lat: 31.2346,
+        lng: 121.4718,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "14:45 · вход на пешеходную улицу",
+      },
+      {
+        id: 4,
+        name: "Nanjing Road (east)",
+        nameZh: "南京路步行街东段",
+        lat: 31.2381,
+        lng: 121.4846,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "17:00 · конец прогулки по Nanjing Road",
+      },
+      {
+        id: 5,
+        name: "Yuyuan Garden Metro",
+        nameZh: "豫园站",
+        lat: 31.2274,
+        lng: 121.4921,
+        color: "#64748b",
+        note: "17:30 · выход метро Line 10 (метро на карте не показано)",
+      },
+      {
+        id: 6,
+        name: "Yuyuan Bazaar",
+        nameZh: "豫园商城",
+        lat: 31.2275,
+        lng: 121.4918,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "17:35 · базарные галереи, сувениры",
+      },
+      {
+        id: 7,
+        name: "Huxinting Teahouse",
+        nameZh: "湖心亭",
+        lat: 31.2269,
+        lng: 121.4915,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "18:00 · пруд, Zigzag Bridge, чайный домик",
+      },
+      {
+        id: 8,
+        name: "City God Temple",
+        nameZh: "城隍庙",
+        lat: 31.2257,
+        lng: 121.4929,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "18:30 · храм, фонари, Nanxiang xiaolongbao",
+      },
+      {
+        id: 9,
+        name: "The Bund",
+        nameZh: "外滩",
+        lat: 31.2402,
+        lng: 121.4903,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "20:30–22:00 · колониальная набережная, огни Пудуна",
+      },
+    ],
+    phases: [
+      {
+        id: "walk-hotel-nanjing",
+        label: "Пешком · Motel (2) → Nanjing Road west (3)",
+        mode: "walk",
+        color: ROUTE_MODE_COLORS.walk,
+        stops: [2, 3],
+      },
+      {
+        id: "walk-nanjing",
+        label: "Пешком · Nanjing Road west (3) → east (4)",
+        mode: "walk",
+        color: ROUTE_MODE_COLORS.walk,
+        stops: [3, 4],
+        fixedPath: "NANJING_WALK_PATH",
+      },
+      {
+        id: "walk-oldcity",
+        label: "Пешком · Yuyuan Metro (5) → Bazaar (6) → Huxinting (7) → Temple (8)",
+        mode: "walk",
+        color: ROUTE_MODE_COLORS.walk,
+        stops: [5, 6, 7, 8],
+        fixedPath: "OLDCITY_WALK_PATH",
+      },
+      {
+        id: "walk-bund",
+        label: "Пешком · City God Temple (8) → The Bund (9)",
+        mode: "walk",
+        color: ROUTE_MODE_COLORS.walk,
+        stops: [8, 9],
+      },
+    ],
+  },
+  "2026-06-26": {
+    title: "26 June — Longhua → Jing'an → French Concession → Tianzifang",
+    center: [31.208, 121.451],
+    zoom: 12,
+    osmapRegion: "asia",
+    legendNote:
+      "Точки 1–15. Метро Longhua→Jing'an (1→2) без линии. Вело: 3→4, 8→12 (детур Yongkang · Jiashan · Culture Square). Пешком: 4–8, 12–15",
+    stops: [
+      {
+        id: 1,
+        name: "Longhua Temple",
+        nameZh: "龙华寺",
+        lat: 31.17679,
+        lng: 121.44725,
+        color: "#d97706",
+        note: "09:00–10:30 · старт, пагода, веганская лапша · OSM",
+      },
+      {
+        id: 2,
+        name: "Jing'an Temple Metro",
+        nameZh: "静安寺站",
+        lat: 31.22529,
+        lng: 121.44214,
+        color: "#64748b",
+        note: "10:30–11:00 · выход Line 12, 南京西路 · OSM",
+      },
+      {
+        id: 3,
+        name: "Jing'an Temple",
+        nameZh: "静安寺",
+        lat: 31.22522,
+        lng: 121.44079,
+        color: ROUTE_MODE_COLORS.bike,
+        note: "11:00–11:45 · золотой храм среди небоскрёбов · OSM",
+      },
+      {
+        id: 4,
+        name: "Moller Villa",
+        nameZh: "马勒别墅",
+        lat: 31.22469,
+        lng: 121.45188,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "12:10–12:40 · паркуем велосипед, далее пешком · OSM 马勒住宅",
+      },
+      {
+        id: 5,
+        name: "Anfu Road",
+        nameZh: "安福路",
+        lat: 31.21631,
+        lng: 121.44103,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "12:40–13:20 · 安福路×乌鲁木齐中路, кофе · OSM",
+      },
+      {
+        id: 6,
+        name: "Hunan Road",
+        nameZh: "湖南路",
+        lat: 31.21032,
+        lng: 121.4369,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "13:20–14:00 · петля тишины, зелёные платаны · OSM",
+      },
+      {
+        id: 7,
+        name: "Ba Jin Residence",
+        nameZh: "巴金故居",
+        lat: 31.21035,
+        lng: 121.4361,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "14:00–14:40 · Wukang Rd 113, усадьба писателя · OSM",
+      },
+      {
+        id: 8,
+        name: "Wukang Mansion",
+        nameZh: "武康大楼",
+        lat: 31.20626,
+        lng: 121.43373,
+        color: ROUTE_MODE_COLORS.bike,
+        note: "14:40 · дом-утюг Худека, снова велосипед · OSM",
+      },
+      {
+        id: 9,
+        name: "Blackstone Apartments",
+        nameZh: "黑石公寓",
+        lat: 31.21284,
+        lng: 121.44783,
+        color: ROUTE_MODE_COLORS.bike,
+        note: "14:40–15:30 · ар-деко на Fuxing Middle Rd · OSM",
+      },
+      {
+        id: 10,
+        name: "Yongkang Road",
+        nameZh: "永康路",
+        lat: 31.2129,
+        lng: 121.45389,
+        color: ROUTE_MODE_COLORS.bike,
+        note: "15:00–15:20 · кофейная улица, спешелти и крафтовые пекарни · OSM",
+      },
+      {
+        id: 11,
+        name: "Shanghai Culture Square",
+        nameZh: "上海文化广场",
+        lat: 31.21383,
+        lng: 121.45765,
+        color: ROUTE_MODE_COLORS.bike,
+        note: "15:40–16:00 · парк и подземный театр, отдых на траве · OSM",
+      },
+      {
+        id: 12,
+        name: "Fuxing Park",
+        nameZh: "复兴公园",
+        lat: 31.21866,
+        lng: 121.46465,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "16:00 · французский парк, танго и маджонг · OSM",
+      },
+      {
+        id: 13,
+        name: "Sinan Mansions",
+        nameZh: "思南公馆",
+        lat: 31.21606,
+        lng: 121.46443,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "16:00–16:30 · колониальные особняки, Sinan Rd · OSM",
+      },
+      {
+        id: 14,
+        name: "Jiashan Lane",
+        nameZh: "嘉善老市",
+        lat: 31.20937,
+        lng: 121.45539,
+        color: ROUTE_MODE_COLORS.bike,
+        note: "15:20–15:40 · бывшая фабрика, локальная альтернатива Tianzifang · OSM",
+      },
+      {
+        id: 15,
+        name: "Tianzifang",
+        nameZh: "田子坊",
+        lat: 31.21034,
+        lng: 121.4641,
+        color: ROUTE_MODE_COLORS.walk,
+        note: "16:40–вечер · шикумэнь, сувениры, ужин · OSM",
+      },
+    ],
+    phases: [
+      {
+        id: "bike-jingan",
+        label: "Велосипед · Jing'an Temple (3) → Moller Villa (4)",
+        mode: "bike",
+        color: ROUTE_MODE_COLORS.bike,
+        stops: [3, 4],
+      },
+      {
+        id: "walk-french",
+        label: "Пешком · Moller (4) → Anfu → Hunan → Ba Jin → Wukang (8)",
+        mode: "walk",
+        color: ROUTE_MODE_COLORS.walk,
+        stops: [4, 5, 6, 7, 8],
+        fixedPath: "FRENCH_WALK_PATH",
+      },
+      {
+        id: "bike-wukang-blackstone",
+        label: "Велосипед · Wukang (8) → Blackstone (9)",
+        mode: "bike",
+        color: ROUTE_MODE_COLORS.bike,
+        stops: [8, 9],
+      },
+      {
+        id: "bike-yongkang",
+        label: "Велосипед · Blackstone (9) → Yongkang (10)",
+        mode: "bike",
+        color: ROUTE_MODE_COLORS.bike,
+        stops: [9, 10],
+        fixedPath: "YONGKANG_BIKE_PATH",
+      },
+      {
+        id: "bike-jiashan",
+        label: "Велосипед · Yongkang (10) → Jiashan Lane (14)",
+        mode: "bike",
+        color: ROUTE_MODE_COLORS.bike,
+        stops: [10, 14],
+      },
+      {
+        id: "bike-culture-fuxing",
+        label: "Велосипед · Jiashan (14) → Culture Square (11) → Fuxing (12)",
+        mode: "bike",
+        color: ROUTE_MODE_COLORS.bike,
+        stops: [14, 11, 12],
+      },
+      {
+        id: "walk-evening",
+        label: "Пешком · Fuxing (12) → Sinan (13) → Tianzifang (15)",
+        mode: "walk",
+        color: ROUTE_MODE_COLORS.walk,
+        stops: [12, 13, 15],
+      },
+    ],
+  },
+};
+
+const routeMapInstances = [];
+
+function stopById(config, id) {
+  return config.stops.find((s) => s.id === id);
+}
+
+function stopColor(stop) {
+  return stop.color || "#2563eb";
+}
+
+function osmapHost(region) {
+  if (region === "uk") return "www.osmap.uk";
+  if (region === "us") return "www.osmap.us";
+  return "www.osmap.asia";
+}
+
+function numberedIcon(n, color) {
+  return L.divIcon({
+    className: "route-marker",
+    html: `<span class="route-marker-dot" style="background:${color}">${n}</span>`,
+    iconSize: [26, 26],
+    iconAnchor: [13, 13],
+  });
+}
+
+function renderLegend(container, phases, legendNote) {
+  const items = phases
+    .map(
+      (phase) => `
+      <span class="route-legend-item">
+        <span class="route-legend-swatch" style="background:${phase.color}"></span>
+        ${phase.label}
+      </span>`
+    )
+    .join("");
+
+  container.innerHTML =
+    items + (legendNote ? `<span class="route-legend-item route-legend-note">${legendNote}</span>` : "");
+}
+
+function renderRouteStopList(routeId) {
+  const container = document.querySelector(`.route-stop-list[data-route="${routeId}"]`);
+  const config = ROUTE_MAPS[routeId];
+  if (!container || !config?.stops) return;
+
+  container.innerHTML = config.stops
+    .map((stop) => {
+      const zh = stop.nameZh ? ` <span class="route-stop-zh">(${stop.nameZh})</span>` : "";
+      return `<li>
+        <span class="route-list-num" style="background:${stopColor(stop)}">${stop.id}</span>
+        <span class="route-stop-text"><strong>${stop.name}</strong>${zh} — ${stop.note}</span>
+      </li>`;
+    })
+    .join("");
+}
+
+function stopsToLatLngs(stops) {
+  return stops.map((s) => [s.lat, s.lng]);
+}
+
+async function fetchRouteGeometry(stops, mode, timeoutMs = 12000) {
+  if (stops.length < 2) return [];
+
+  const profile = ROUTE_MODE_PROFILE[mode] || ROUTE_MODE_PROFILE.walk;
+  const coords = stops.map((s) => `${s.lng},${s.lat}`).join(";");
+  const url = `${OSRM_BASE}/${profile}/${coords}?overview=full&geometries=geojson`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error("OSRM unavailable");
+
+    const data = await response.json();
+    if (data.code !== "Ok" || !data.routes?.[0]) {
+      throw new Error(data.message || "No walking route");
+    }
+
+    return data.routes[0].geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function drawStraightPhase(map, phase, config) {
+  const stops = phase.stops.map((id) => stopById(config, id)).filter(Boolean);
+  const latlngs = stopsToLatLngs(stops);
+  if (latlngs.length < 2) return null;
+
+  const isBike = phase.mode === "bike";
+
+  return L.polyline(latlngs, {
+    color: phase.color,
+    weight: isBike ? 5 : 4,
+    opacity: isBike ? 0.55 : 0.45,
+    dashArray: isBike ? "6 6" : "8 10",
+    lineJoin: "round",
+    lineCap: "round",
+    pane: "routeOverlay",
+  }).addTo(map);
+}
+
+function resolveFixedPath(phase) {
+  if (!phase.fixedPath) return null;
+  if (Array.isArray(phase.fixedPath)) return phase.fixedPath;
+  if (typeof phase.fixedPath === "string" && Array.isArray(window[phase.fixedPath])) {
+    return window[phase.fixedPath];
+  }
+  return null;
+}
+
+function drawFixedPathPhase(map, phase) {
+  const latlngs = resolveFixedPath(phase);
+  if (!latlngs?.length) return null;
+
+  return L.polyline(latlngs, {
+    color: phase.color,
+    weight: 5,
+    opacity: 0.92,
+    lineJoin: "round",
+    lineCap: "round",
+    pane: "routeOverlay",
+  }).addTo(map);
+}
+
+async function drawRoutePhase(map, phase, config, placeholder) {
+  const fixedPath = resolveFixedPath(phase);
+  if (fixedPath?.length) {
+    if (placeholder) map.removeLayer(placeholder);
+    return drawFixedPathPhase(map, phase);
+  }
+
+  const stops = phase.stops.map((id) => stopById(config, id)).filter(Boolean);
+  if (stops.length < 2) return null;
+
+  let latlngs;
+  try {
+    latlngs = await fetchRouteGeometry(stops, phase.mode);
+  } catch {
+    return placeholder;
+  }
+
+  if (!latlngs.length) return placeholder;
+
+  if (placeholder) map.removeLayer(placeholder);
+
+  const isBike = phase.mode === "bike";
+
+  return L.polyline(latlngs, {
+    color: phase.color,
+    weight: isBike ? 6 : 5,
+    opacity: 0.92,
+    lineJoin: "round",
+    lineCap: "round",
+    pane: "routeOverlay",
+  }).addTo(map);
+}
+
+async function loadRoutePhases(map, config) {
+  await Promise.all(
+    config.phases.map(async (phase) => {
+      if (resolveFixedPath(phase)?.length) {
+        return drawFixedPathPhase(map, phase);
+      }
+
+      const placeholder = drawStraightPhase(map, phase, config);
+      await drawRoutePhase(map, phase, config, placeholder);
+    })
+  );
+}
+
+async function initRouteMap(el) {
+  const routeId = el.dataset.route;
+  const config = ROUTE_MAPS[routeId];
+  if (!config || typeof L === "undefined") return;
+
+  el.classList.add("is-loading");
+
+  try {
+    const map = L.map(el, { scrollWheelZoom: false }).setView(config.center, config.zoom);
+    ensureMapPanes(map);
+    addBasemapLayer(map, el);
+
+    const fitIds = config.fitStopIds || config.stops.map((s) => s.id);
+    const bounds = config.stops
+      .filter((s) => fitIds.includes(s.id))
+      .map((s) => [s.lat, s.lng]);
+
+    config.stops.forEach((stop) => {
+      const marker = L.marker([stop.lat, stop.lng], {
+        icon: numberedIcon(stop.id, stopColor(stop)),
+        pane: "routeMarkers",
+      }).addTo(map);
+
+      marker.bindPopup(
+        `<strong>${stop.id}. ${stop.name}</strong>` +
+          (stop.nameZh ? `<br>${stop.nameZh}` : "") +
+          `<br><a href="https://uri.amap.com/marker?position=${stop.lng},${stop.lat}&name=${encodeURIComponent(stop.name)}" target="_blank" rel="noopener">Amap</a>`
+      );
+    });
+
+    if (bounds.length) {
+      map.fitBounds(bounds, { padding: [28, 28] });
+    }
+
+    routeMapInstances.push(map);
+
+    const legend = document.querySelector(`.day-route-legend[data-route="${routeId}"]`);
+    if (legend) renderLegend(legend, config.phases, config.legendNote);
+
+    const region = window.OSMAP_REGION || config.osmapRegion || "asia";
+    const osmapHostName = osmapHost(region);
+    const firstStop = config.stops[0];
+
+    const amapLink = document.querySelector(`.day-route-amap[data-route="${routeId}"]`);
+    if (amapLink && firstStop) {
+      amapLink.href = `https://${osmapHostName}/#${config.zoom}/${firstStop.lat}/${firstStop.lng}`;
+      amapLink.textContent = "Открыть в osMap";
+    }
+
+    const osmapTilesLink = document.querySelector(`.day-route-maptiles[data-route="${routeId}"]`);
+    if (osmapTilesLink) {
+      osmapTilesLink.href = "https://www.maptilesapi.com";
+    }
+
+    renderRouteStopList(routeId);
+
+    el.classList.remove("is-loading");
+    setTimeout(() => map.invalidateSize(), 120);
+
+    loadRoutePhases(map, config).catch((err) => {
+      console.warn("Route geometry unavailable:", err);
+    });
+  } catch (err) {
+    console.error("Route map init failed:", err);
+    el.classList.remove("is-loading");
+  }
+}
+
+function initFullscreenControls() {
+  document.querySelectorAll(".day-route-fullscreen").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const wrap = btn.closest(".day-route-map-wrap");
+      if (!wrap) return;
+
+      if (document.fullscreenElement === wrap) {
+        document.exitFullscreen();
+        return;
+      }
+
+      wrap.requestFullscreen?.().catch((err) => {
+        console.warn("Fullscreen unavailable:", err);
+      });
+    });
+  });
+
+  document.addEventListener("fullscreenchange", () => {
+    document.querySelectorAll(".day-route-map-wrap").forEach((wrap) => {
+      const isActive = document.fullscreenElement === wrap;
+      wrap.classList.toggle("is-fullscreen", isActive);
+
+      const btn = wrap.querySelector(".day-route-fullscreen");
+      if (btn) {
+        btn.textContent = isActive ? "Свернуть" : "На весь экран";
+        btn.setAttribute(
+          "aria-label",
+          isActive ? "Свернуть карту" : "Развернуть карту на весь экран"
+        );
+      }
+    });
+
+    routeMapInstances.forEach((map) => {
+      if (document.fullscreenElement?.querySelector(".day-route-map") === map.getContainer()) {
+        map.scrollWheelZoom.enable();
+      } else {
+        map.scrollWheelZoom.disable();
+      }
+      setTimeout(() => map.invalidateSize(), 80);
+    });
+  });
+}
+
+function initRouteMaps() {
+  document.querySelectorAll(".day-route-map").forEach((el) => {
+    initRouteMap(el);
+  });
+
+  initFullscreenControls();
+
+  if (typeof window.linkPlanPlaces === "function") {
+    setTimeout(() => window.linkPlanPlaces(), 300);
+  }
+
+  window.addEventListener("resize", () => {
+    routeMapInstances.forEach((map) => map.invalidateSize());
+  });
+
+  document.querySelectorAll(".filter-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      setTimeout(() => {
+        routeMapInstances.forEach((map) => map.invalidateSize());
+      }, 80);
+    });
+  });
+}
+
+document.addEventListener("DOMContentLoaded", initRouteMaps);
