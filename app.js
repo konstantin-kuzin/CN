@@ -50,8 +50,9 @@ const WEATHER_COM_LOCATIONS = {
 const WEATHER_LOCATIONS = {
   "31.2304,121.4737": "Shanghai",
   "31.112,121.048": "Zhujiajiao",
-  "28.2328,117.9382": "Shangrao",
-  "28.1587,109.7585": "Fenghuang",
+  "28.4549,117.9433": "Shangrao",
+  "28.6765,117.8123": "Wangxian Valley",
+  "27.9528,109.6018": "Fenghuang",
   "29.3249,110.4343": "Wulingyuan",
   "29.3585,110.4797": "Zhangjiajie",
   "29.4316,106.9123": "Chongqing",
